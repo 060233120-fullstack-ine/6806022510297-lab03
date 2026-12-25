@@ -22,15 +22,45 @@
 //      แล้วแสดงฟอร์มด้วย {open && <AddForm ... />}
 //   3. หลังเรียนช่วง F: ย้าย useEffect จากข้อ 1 ไปไว้ที่ src/hooks/useDocumentTitle.ts
 
-import { loadItems } from "./data/store";
+import { useState } from "react";
+import type { Equipment } from "./types";
+import { loadItems,saveItems } from "./data/store";
+import {
+  borrowItem,
+  returnItem,
+  removeItem,
+} from "./domain/borrowRules";
 import { EquipmentList } from "./components/EquipmentList";
+
+const USER_ID = "ก้อง";
 
 // ผู้ยืมของแอปนี้ ลบ // ข้างหน้าเมื่อเริ่ม CP2
 // const USER_ID = "ก้อง";
 
 export default function App() {
 
-  const items = loadItems();
+  const [items,setItems] = useState<Equipment[]>(loadItems);
+
+  const handleBorrow = (id:number) => {
+    const nextItems = borrowItem(items,id,USER_ID);
+
+    setItems(nextItems);
+    saveItems(nextItems);
+  };
+
+  const handleReturn = (id:number) => {
+    const nextItems = returnItem(items,id);
+
+    setItems(nextItems);
+    saveItems(nextItems);
+  };
+
+  const handleRemove = (id:number) => {
+      const nextItems = removeItem(items,id);
+
+      setItems(nextItems);
+      saveItems(nextItems);
+  };
 
   const availableCount = items.filter(
     (item) => item.status === "available"
@@ -39,7 +69,12 @@ export default function App() {
   return (
     <main>
       <h1>ระบบยืม-คืนอุปกรณ์</h1>
-      <EquipmentList items={items} />
+      <EquipmentList 
+        items={items}
+        onBorrow={handleBorrow}
+        onReturn={handleReturn}
+        onRemove={handleRemove} 
+      />
 
       <p>
         มีอุปกรณ์ {items.length} รายการ · ว่าง {availableCount}
