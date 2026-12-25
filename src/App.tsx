@@ -22,58 +22,98 @@
 //      แล้วแสดงฟอร์มด้วย {open && <AddForm ... />}
 //   3. หลังเรียนช่วง F: ย้าย useEffect จากข้อ 1 ไปไว้ที่ src/hooks/useDocumentTitle.ts
 
+
 import { useState } from "react";
 import type { Equipment } from "./types";
-import { loadItems,saveItems } from "./data/store";
+import { loadItems, saveItems } from "./data/store";
 import {
   borrowItem,
   returnItem,
   removeItem,
+  addItem,
+  listAvailable,
 } from "./domain/borrowRules";
 import { EquipmentList } from "./components/EquipmentList";
+import { AddForm } from "./components/AddForm";
 
 const USER_ID = "ก้อง";
 
-// ผู้ยืมของแอปนี้ ลบ // ข้างหน้าเมื่อเริ่ม CP2
-// const USER_ID = "ก้อง";
-
 export default function App() {
+  const [items, setItems] = useState<Equipment[]>(loadItems);
+  const [message, setMessage] = useState("");
 
-  const [items,setItems] = useState<Equipment[]>(loadItems);
-
-  const handleBorrow = (id:number) => {
-    const nextItems = borrowItem(items,id,USER_ID);
-
-    setItems(nextItems);
-    saveItems(nextItems);
-  };
-
-  const handleReturn = (id:number) => {
-    const nextItems = returnItem(items,id);
-
-    setItems(nextItems);
-    saveItems(nextItems);
-  };
-
-  const handleRemove = (id:number) => {
-      const nextItems = removeItem(items,id);
+  // ยืมอุปกรณ์
+  const handleBorrow = (id: number) => {
+    try {
+      const nextItems = borrowItem(items, id, USER_ID);
 
       setItems(nextItems);
       saveItems(nextItems);
+      setMessage("");
+    } catch (error) {
+      setMessage(
+        error instanceof Error ? error.message : "เกิดข้อผิดพลาด"
+      );
+    }
   };
 
-  const availableCount = items.filter(
-    (item) => item.status === "available"
-  ).length;
+  // คืนอุปกรณ์
+  const handleReturn = (id: number) => {
+    try {
+      const nextItems = returnItem(items, id);
+
+      setItems(nextItems);
+      saveItems(nextItems);
+      setMessage("");
+    } catch (error) {
+      setMessage(
+        error instanceof Error ? error.message : "เกิดข้อผิดพลาด"
+      );
+    }
+  };
+
+  // ลบอุปกรณ์
+  const handleRemove = (id: number) => {
+    const nextItems = removeItem(items, id);
+
+    setItems(nextItems);
+    saveItems(nextItems);
+  };
+
+  // เพิ่มอุปกรณ์
+  const handleAdd = (name: string): boolean => {
+    try {
+      const nextItems = addItem(items, name);
+
+      setItems(nextItems);
+      saveItems(nextItems);
+      setMessage("");
+
+      return true;
+    } catch (error) {
+      setMessage(
+        error instanceof Error ? error.message : "เกิดข้อผิดพลาด"
+      );
+
+      return false;
+    }
+  };
+
+  const availableCount = listAvailable(items).length;
 
   return (
     <main>
       <h1>ระบบยืม-คืนอุปกรณ์</h1>
-      <EquipmentList 
+
+      <AddForm onAdd={handleAdd} />
+
+      {message && <p role="alert">{message}</p>}
+
+      <EquipmentList
         items={items}
         onBorrow={handleBorrow}
         onReturn={handleReturn}
-        onRemove={handleRemove} 
+        onRemove={handleRemove}
       />
 
       <p>
